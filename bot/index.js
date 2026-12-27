@@ -13,6 +13,7 @@ const reminders = require('./reminders');
 const quotes = require('./quotes');
 const watchdog = require('./watchdog');
 const dailyRecap = require('./dailyRecap');
+const supplyLedger = require('./supplyLedger');
 const bankPings = require('./bankPings');
 const attachmentRefresh = require('./attachmentRefresh');
 const mustBankAnnounce = require('./mustBankAnnounce');
@@ -60,6 +61,7 @@ client.once('clientReady', async () => {
   reminders.start(client);
   watchdog.start(client);
   dailyRecap.start(client);
+  supplyLedger.start(client);
 });
 
 client.on('interactionCreate', async (interaction) => {

@@ -18,6 +18,7 @@ const { getRsnForDiscordId } = require('./memberCache');
 const { renderGearPlan } = require('./gearImage');
 const { AttachmentBuilder } = require('discord.js');
 const { renderMarkdown, looksLikeDocument } = require('./markdownEmbed');
+const supplyLedger = require('./supplyLedger');
 
 const PREFIX = '!';
 // Per command, per channel. Enough to stop one person spamming !price in a
@@ -140,6 +141,7 @@ const builtins = {
       `\`${PREFIX}where <item>\` -- who has one, and whether it is banked or equipped`,
       `\`${PREFIX}gear <boss>\` -- best setup from your own bank`,
       `\`${PREFIX}remind 80m herb run\` -- nags you later; \`${PREFIX}reminders\` lists them`,
+      `\`${PREFIX}supplies\` -- what the group burned and produced since the last report`,
       `\`${PREFIX}status\` -- is anything broken right now`,
       `\`${PREFIX}addquote\` (as a reply) and \`${PREFIX}quote [search|#id]\` -- the quote book`,
       `\`${PREFIX}addcom ${PREFIX}name response\` -- add a custom command`,
@@ -333,6 +335,14 @@ const builtins = {
     const id = parseInt(args, 10);
     if (!Number.isInteger(id)) return `usage: \`${PREFIX}unremind <id>\` — see \`${PREFIX}reminders\``;
     return reminders.remove(id, message.author.id) ? `cancelled #${id}` : `you have no reminder #${id}`;
+  },
+
+  // The morning supply post, on demand. buildReport deliberately does not
+  // write the snapshot -- only the scheduled tick does -- so asking here
+  // cannot reset the baseline and blank tomorrow's report.
+  async supplies() {
+    const { text, reason } = await supplyLedger.buildReport();
+    return text ?? `nothing to compare against yet (${reason})`;
   },
 
   // The same checks the watchdog runs on a timer, on demand -- "is it just me
