@@ -2,11 +2,10 @@ use crate::crypto::token_hash;
 use crate::error::ApiError;
 use crate::models::{
     AggregateSkillData, AttachmentUrlUpdate, BankPingEntry, CreateGroup, DeathEntry, GearGoal,
-    GroupBankPingData, GroupDeathData, GroupLootData, GroupMember, GroupSkillData,
-    GroupStorageLog, LootDropEntry, MemberBankPingData, MemberDeathData, MemberLootData,
-    MemberSkillData, NewDeath, NewLootDrop, NewStorageLogEntry, PendingBankPing,
-    StaleAttachment, StaleAttachments, StorageLogAction, StorageLogEntry,
-    SHARED_MEMBER,
+    GroupBankPingData, GroupDeathData, GroupLootData, GroupMember, GroupSkillData, GroupStorageLog,
+    LootDropEntry, MemberBankPingData, MemberDeathData, MemberLootData, MemberSkillData, NewDeath,
+    NewLootDrop, NewStorageLogEntry, PendingBankPing, StaleAttachment, StaleAttachments,
+    StorageLogAction, StorageLogEntry, SHARED_MEMBER,
 };
 use chrono::{DateTime, Utc};
 use deadpool_postgres::{Client, Transaction};
@@ -227,16 +226,24 @@ ON CONFLICT (group_id, old_name) DO UPDATE SET new_name=excluded.new_name
 "#,
         )
         .await?;
-    client.execute(&stmt, &[&group_id, &old_name, &new_name]).await?;
+    client
+        .execute(&stmt, &[&group_id, &old_name, &new_name])
+        .await?;
     Ok(())
 }
 
 /// Follows the name_changes chain (old -> new -> newer -> ...) to resolve a
 /// possibly-stale name to whatever it's currently known as, capped to avoid
 /// looping forever on bad data.
-async fn resolve_member_name(client: &Client, group_id: i64, name: &str) -> Result<String, ApiError> {
+async fn resolve_member_name(
+    client: &Client,
+    group_id: i64,
+    name: &str,
+) -> Result<String, ApiError> {
     let stmt = client
-        .prepare_cached("SELECT new_name FROM groupironman.name_changes WHERE group_id=$1 AND old_name=$2")
+        .prepare_cached(
+            "SELECT new_name FROM groupironman.name_changes WHERE group_id=$1 AND old_name=$2",
+        )
         .await?;
 
     let mut current = name.to_string();
@@ -949,7 +956,10 @@ ORDER BY d.recorded_at ASC
 /// so the bot can filter by period/reason and rank the same way it already
 /// does for loot/deaths (see bot/leaderboard.js), rather than aggregating
 /// here.
-pub async fn get_bank_ping_data(client: &Client, group_id: i64) -> Result<GroupBankPingData, ApiError> {
+pub async fn get_bank_ping_data(
+    client: &Client,
+    group_id: i64,
+) -> Result<GroupBankPingData, ApiError> {
     let stmt = client
         .prepare_cached(
             r#"
@@ -1101,13 +1111,20 @@ async fn adjust_shared_bank(
     delta: i32,
 ) -> Result<(), ApiError> {
     let stmt = client
-        .prepare_cached("SELECT bank FROM groupironman.members WHERE group_id=$1 AND member_name=$2")
+        .prepare_cached(
+            "SELECT bank FROM groupironman.members WHERE group_id=$1 AND member_name=$2",
+        )
         .await?;
-    let row = match client.query_opt(&stmt, &[&group_id, &SHARED_MEMBER]).await? {
+    let row = match client
+        .query_opt(&stmt, &[&group_id, &SHARED_MEMBER])
+        .await?
+    {
         Some(row) => row,
         None => return Ok(()),
     };
-    let bank: Vec<i32> = row.try_get::<_, Option<Vec<i32>>>("bank")?.unwrap_or_default();
+    let bank: Vec<i32> = row
+        .try_get::<_, Option<Vec<i32>>>("bank")?
+        .unwrap_or_default();
 
     let updated = if delta >= 0 {
         add_item_quantity(&bank, item_id, delta)
@@ -1116,7 +1133,9 @@ async fn adjust_shared_bank(
     };
 
     let update_stmt = client
-        .prepare_cached("UPDATE groupironman.members SET bank=$1 WHERE group_id=$2 AND member_name=$3")
+        .prepare_cached(
+            "UPDATE groupironman.members SET bank=$1 WHERE group_id=$2 AND member_name=$3",
+        )
         .await?;
     client
         .execute(&update_stmt, &[&updated, &group_id, &SHARED_MEMBER])
@@ -1335,7 +1354,11 @@ pub async fn get_bank_pings_enabled(client: &Client, group_id: i64) -> Result<bo
     Ok(row.try_get("bank_pings_enabled")?)
 }
 
-pub async fn set_bank_pings_enabled(client: &Client, group_id: i64, enabled: bool) -> Result<(), ApiError> {
+pub async fn set_bank_pings_enabled(
+    client: &Client,
+    group_id: i64,
+    enabled: bool,
+) -> Result<(), ApiError> {
     let stmt = client
         .prepare_cached("UPDATE groupironman.groups SET bank_pings_enabled=$1 WHERE group_id=$2")
         .await?;
@@ -1591,7 +1614,10 @@ const INACTIVE_THRESHOLD_MINUTES: i64 = 40;
 /// toggled from the site's group settings page) -- already-queued manual
 /// pings still drain and deliver normally, since those were explicitly
 /// requested rather than being the automated noise the toggle is for.
-pub async fn poll_bank_pings(client: &Client, group_id: i64) -> Result<Vec<PendingBankPing>, ApiError> {
+pub async fn poll_bank_pings(
+    client: &Client,
+    group_id: i64,
+) -> Result<Vec<PendingBankPing>, ApiError> {
     // Queueing new offline pings happens entirely inside Postgres.
     //
     // The previous version fetched equipment/inventory/bank for every member

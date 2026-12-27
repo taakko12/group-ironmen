@@ -53,7 +53,10 @@ async fn main() -> std::io::Result<()> {
     // Postgres (e.g. Supabase pooler dropping connections) leaves pool.get()
     // waiting forever -- the request then hangs until Railway's own 15s edge
     // timeout kills it with a 502, instead of us returning a clean fast error.
-    let pool_config = config.pg.pool.get_or_insert_with(deadpool_postgres::PoolConfig::default);
+    let pool_config = config
+        .pg
+        .pool
+        .get_or_insert_with(deadpool_postgres::PoolConfig::default);
     pool_config.timeouts = deadpool_postgres::Timeouts {
         wait: Some(std::time::Duration::from_secs(5)),
         create: Some(std::time::Duration::from_secs(5)),
@@ -84,7 +87,8 @@ async fn main() -> std::io::Result<()> {
     let (live_tx, _live_rx) = broadcast::channel::<Arc<models::LivePush>>(1024);
     let update_batcher_live_tx = live_tx.clone();
     tokio::spawn(async move {
-        update_batcher::background_worker(update_batcher_pool, rx, None, update_batcher_live_tx).await;
+        update_batcher::background_worker(update_batcher_pool, rx, None, update_batcher_live_tx)
+            .await;
     });
     let auth_cache = std::sync::Arc::new(server::auth_middleware::AuthenticationCache::new());
 

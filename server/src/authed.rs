@@ -2,13 +2,11 @@ use crate::auth_middleware::Authenticated;
 use crate::db;
 use crate::error::ApiError;
 use crate::models::{
-    AddGearGoal, AmIInGroupRequest, GoalId, GroupBankPingData, GroupDeathData,
-    GroupGearGoals,
-    GroupLootData, GroupMember, GroupSkillData, GroupStorageLog, LivePush, MustBankItem,
-    NameChange, NewDeath, NewLootDrop, NewStorageLogEntry, PendingBankPing,
-    MemberBossKcData, RenameGroupMember, RequestBank, RequestBankBatch, SetBankPingsEnabled,
-    SetMemberColor, SetMemberDiscordId, StaleAttachments, UpdateAttachmentUrls,
-    WomPlayerGains, SHARED_MEMBER,
+    AddGearGoal, AmIInGroupRequest, GoalId, GroupBankPingData, GroupDeathData, GroupGearGoals,
+    GroupLootData, GroupMember, GroupSkillData, GroupStorageLog, LivePush, MemberBossKcData,
+    MustBankItem, NameChange, NewDeath, NewLootDrop, NewStorageLogEntry, PendingBankPing,
+    RenameGroupMember, RequestBank, RequestBankBatch, SetBankPingsEnabled, SetMemberColor,
+    SetMemberDiscordId, StaleAttachments, UpdateAttachmentUrls, WomPlayerGains, SHARED_MEMBER,
 };
 use crate::validators::{valid_hex_color, valid_name, validate_member_prop_length, ArrayFormat};
 use crate::wom;
@@ -24,7 +22,11 @@ use tokio::sync::{broadcast, mpsc};
 /// after an add/delete/rename -- those are rare admin actions, not something
 /// that needs to be fast, so a failure here just means subscribers pick up
 /// the change on their next reconnect instead of immediately.
-async fn broadcast_full_snapshot(db_pool: &Pool, live_tx: &broadcast::Sender<Arc<LivePush>>, group_id: i64) {
+async fn broadcast_full_snapshot(
+    db_pool: &Pool,
+    live_tx: &broadcast::Sender<Arc<LivePush>>,
+    group_id: i64,
+) {
     let Ok(client) = db_pool.get().await else {
         return;
     };
@@ -220,11 +222,19 @@ pub async fn update_group_member(
     // Bounded so a stalled batcher (e.g. its Postgres connection stuck) can't
     // hang this request until Railway's edge timeout kills it with a 502 --
     // fail fast instead and let the client's normal poll cadence retry.
-    match tokio::time::timeout(std::time::Duration::from_secs(5), sender.send(group_member_inner)).await {
+    match tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        sender.send(group_member_inner),
+    )
+    .await
+    {
         Ok(Ok(_)) => Ok(HttpResponse::Ok().finish()),
-        Ok(Err(_)) => Ok(HttpResponse::InternalServerError().body("Failed to submit player update")),
+        Ok(Err(_)) => {
+            Ok(HttpResponse::InternalServerError().body("Failed to submit player update"))
+        }
         Err(_) => {
-            Ok(HttpResponse::ServiceUnavailable().body("Update queue is backed up, try again shortly"))
+            Ok(HttpResponse::ServiceUnavailable()
+                .body("Update queue is backed up, try again shortly"))
         }
     }
 }
@@ -377,7 +387,9 @@ pub async fn get_wom_boss_kc_timeline(
     query: web::Query<GetWomBossKcTimelineQuery>,
 ) -> Result<web::Json<Vec<MemberBossKcData>>, Error> {
     if !wom::WOM_BOSS_METRICS.contains(&query.boss.as_str()) {
-        return Err(ApiError::GroupMemberValidationError(format!("Unknown boss: {}", query.boss)).into());
+        return Err(
+            ApiError::GroupMemberValidationError(format!("Unknown boss: {}", query.boss)).into(),
+        );
     }
     let period = match query.period {
         SkillDataPeriod::Day => "day",
@@ -538,7 +550,13 @@ pub async fn set_member_color(
     }
 
     let client: Client = db_pool.get().await.map_err(ApiError::PoolError)?;
-    db::set_member_color(&client, auth.group_id, &body.member_name, body.color.as_deref()).await?;
+    db::set_member_color(
+        &client,
+        auth.group_id,
+        &body.member_name,
+        body.color.as_deref(),
+    )
+    .await?;
     Ok(HttpResponse::Ok().finish())
 }
 

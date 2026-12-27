@@ -93,8 +93,8 @@ pub async fn live(
         db::get_group_data(&client, group_id, &epoch, heavy_cutoff.as_ref()).await?
     };
     let initial_refs: Vec<&GroupMember> = initial.iter().collect();
-    let initial_event =
-        format_sse_event("full", &initial_refs).unwrap_or_else(|| web::Bytes::from_static(b": ping\n\n"));
+    let initial_event = format_sse_event("full", &initial_refs)
+        .unwrap_or_else(|| web::Bytes::from_static(b": ping\n\n"));
 
     let initial_stream = stream::once(async move { Ok::<_, Error>(initial_event) });
 
@@ -107,7 +107,10 @@ pub async fn live(
     // of Shared Pooler egress (steady ~550MB/day even with light play).
     // A `: ping` comment every 20s keeps the connection alive so it stops
     // happening; well under any proxy's typical idle timeout.
-    let heartbeat = time::interval_at(time::Instant::now() + Duration::from_secs(20), Duration::from_secs(20));
+    let heartbeat = time::interval_at(
+        time::Instant::now() + Duration::from_secs(20),
+        Duration::from_secs(20),
+    );
     let live_stream = stream::unfold((rx, heartbeat), move |(mut rx, mut heartbeat)| async move {
         loop {
             tokio::select! {

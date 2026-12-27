@@ -1266,7 +1266,10 @@ async fn test_offline_bank_ping_skipped_when_disabled_or_untagged() {
     let pings = db::poll_bank_pings(&client, group_id)
         .await
         .expect("poll with pings disabled failed");
-    assert!(pings.is_empty(), "disabled groups must not queue offline pings");
+    assert!(
+        pings.is_empty(),
+        "disabled groups must not queue offline pings"
+    );
 
     // Re-enabling picks it up, proving the toggle is what gated it.
     db::set_bank_pings_enabled(&client, group_id, true)

@@ -244,11 +244,11 @@ where
                     }
                 };
 
-                let group_id =
-                    match authenticate_token(&db_pool, &cache, &group_name, &token).await {
-                        Ok(group_id) => group_id,
-                        Err(e) => return Ok(req.error_response(e)),
-                    };
+                let group_id = match authenticate_token(&db_pool, &cache, &group_name, &token).await
+                {
+                    Ok(group_id) => group_id,
+                    Err(e) => return Ok(req.error_response(e)),
+                };
 
                 let authentication_result = AuthenticationResult { group_id };
                 req.extensions_mut()

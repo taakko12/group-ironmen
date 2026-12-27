@@ -4,10 +4,9 @@ name: Server
 # nothing ran either. cargo check and cargo test are the blocking gates here
 # because they are what catches a broken change.
 #
-# fmt and clippy are deliberately non-blocking for now. Neither has ever run
-# against this code, so the backlog is unknown, and a red pipeline that
-# everyone learns to ignore is worse than an advisory one. Tighten them to
-# blocking (and drop continue-on-error) once their output is clean.
+# fmt and clippy block too. The first run put clippy at 0 warnings already
+# and rustfmt at 23 diffs, which are now applied, so there was no backlog to
+# grandfather in.
 
 on:
   push:
@@ -83,10 +82,8 @@ jobs:
       - name: Test (blocking)
         run: cargo test
 
-      - name: Format (advisory)
-        continue-on-error: true
+      - name: Format
         run: cargo fmt --check
 
-      - name: Clippy (advisory)
-        continue-on-error: true
-        run: cargo clippy --all-targets
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings

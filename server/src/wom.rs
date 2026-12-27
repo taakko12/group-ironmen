@@ -22,19 +22,76 @@ const WOM_CALL_SPACING_MS: u64 = 500;
 // WOM's Boss metric enum (https://docs.wiseoldman.net/api/global-type-definitions).
 // Used to validate the `boss` query param before it goes into a WOM URL.
 pub const WOM_BOSS_METRICS: [&str; 71] = [
-    "abyssal_sire", "alchemical_hydra", "amoxliatl", "araxxor", "artio", "barrows_chests",
-    "brutus", "bryophyta", "callisto", "calvarion", "cerberus", "chambers_of_xeric",
-    "chambers_of_xeric_challenge_mode", "chaos_elemental", "chaos_fanatic", "commander_zilyana",
-    "corporeal_beast", "crazy_archaeologist", "dagannoth_prime", "dagannoth_rex",
-    "dagannoth_supreme", "deranged_archaeologist", "doom_of_mokhaiotl", "duke_sucellus",
-    "general_graardor", "giant_mole", "grotesque_guardians", "hespori", "kalphite_queen",
-    "king_black_dragon", "kraken", "kreearra", "kril_tsutsaroth", "lunar_chests", "mad_angel",
-    "maggot_king", "mimic", "nex", "nightmare", "phosanis_nightmare", "obor", "phantom_muspah",
-    "sarachnis", "scorpia", "scurrius", "shellbane_gryphon", "skotizo", "sol_heredit", "spindel",
-    "tempoross", "the_gauntlet", "the_corrupted_gauntlet", "the_hueycoatl", "the_leviathan",
-    "the_royal_titans", "the_whisperer", "theatre_of_blood", "theatre_of_blood_hard_mode",
-    "thermonuclear_smoke_devil", "tombs_of_amascut", "tombs_of_amascut_expert", "tzkal_zuk",
-    "tztok_jad", "vardorvis", "venenatis", "vetion", "vorkath", "wintertodt", "yama", "zalcano",
+    "abyssal_sire",
+    "alchemical_hydra",
+    "amoxliatl",
+    "araxxor",
+    "artio",
+    "barrows_chests",
+    "brutus",
+    "bryophyta",
+    "callisto",
+    "calvarion",
+    "cerberus",
+    "chambers_of_xeric",
+    "chambers_of_xeric_challenge_mode",
+    "chaos_elemental",
+    "chaos_fanatic",
+    "commander_zilyana",
+    "corporeal_beast",
+    "crazy_archaeologist",
+    "dagannoth_prime",
+    "dagannoth_rex",
+    "dagannoth_supreme",
+    "deranged_archaeologist",
+    "doom_of_mokhaiotl",
+    "duke_sucellus",
+    "general_graardor",
+    "giant_mole",
+    "grotesque_guardians",
+    "hespori",
+    "kalphite_queen",
+    "king_black_dragon",
+    "kraken",
+    "kreearra",
+    "kril_tsutsaroth",
+    "lunar_chests",
+    "mad_angel",
+    "maggot_king",
+    "mimic",
+    "nex",
+    "nightmare",
+    "phosanis_nightmare",
+    "obor",
+    "phantom_muspah",
+    "sarachnis",
+    "scorpia",
+    "scurrius",
+    "shellbane_gryphon",
+    "skotizo",
+    "sol_heredit",
+    "spindel",
+    "tempoross",
+    "the_gauntlet",
+    "the_corrupted_gauntlet",
+    "the_hueycoatl",
+    "the_leviathan",
+    "the_royal_titans",
+    "the_whisperer",
+    "theatre_of_blood",
+    "theatre_of_blood_hard_mode",
+    "thermonuclear_smoke_devil",
+    "tombs_of_amascut",
+    "tombs_of_amascut_expert",
+    "tzkal_zuk",
+    "tztok_jad",
+    "vardorvis",
+    "venenatis",
+    "vetion",
+    "vorkath",
+    "wintertodt",
+    "yama",
+    "zalcano",
     "zulrah",
 ];
 
@@ -97,7 +154,9 @@ fn wom_user_agent() -> String {
 /// is the difference between this loop having to ration its calls and not.
 /// Optional on purpose -- unset still works, just slower.
 fn wom_api_key() -> Option<String> {
-    std::env::var("WOM_API_KEY").ok().filter(|key| !key.is_empty())
+    std::env::var("WOM_API_KEY")
+        .ok()
+        .filter(|key| !key.is_empty())
 }
 
 fn display_name(wom_metric_key: &str) -> String {
@@ -206,10 +265,15 @@ async fn fetch_player_gains(rsn: &str, period: &str) -> Result<WomPlayerGains, A
 async fn get_all_member_names(db_pool: &Pool) -> Result<Vec<String>, ApiError> {
     let client = db_pool.get().await.map_err(ApiError::PoolError)?;
     let stmt = client
-        .prepare_cached("SELECT DISTINCT member_name FROM groupironman.members WHERE member_name != $1")
+        .prepare_cached(
+            "SELECT DISTINCT member_name FROM groupironman.members WHERE member_name != $1",
+        )
         .await?;
     let rows = client.query(&stmt, &[&SHARED_MEMBER]).await?;
-    Ok(rows.into_iter().map(|row| row.try_get(0)).collect::<Result<_, _>>()?)
+    Ok(rows
+        .into_iter()
+        .map(|row| row.try_get(0))
+        .collect::<Result<_, _>>()?)
 }
 
 /// Asks WOM to re-check a player against the hiscores, which is the same
