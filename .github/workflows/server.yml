@@ -1,0 +1,84 @@
+name: Server
+
+# The Rust server had no CI at all: 6300 lines, one integration test, and
+# nothing ran either. cargo check and cargo test are the blocking gates here
+# because they are what catches a broken change.
+#
+# fmt and clippy are deliberately non-blocking for now. Neither has ever run
+# against this code, so the backlog is unknown, and a red pipeline that
+# everyone learns to ignore is worse than an advisory one. Tighten them to
+# blocking (and drop continue-on-error) once their output is clean.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'server/**'
+      - '.github/workflows/server.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/server.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: group_ironmen_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # update_batcher_integration.rs drops and recreates the groupironman
+      # schema itself, so a bare database is all it needs.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/group_ironmen_test
+      CARGO_TERM_COLOR: always
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # ubuntu-latest ships a stable toolchain with clippy and rustfmt, so
+      # there is no third-party toolchain action in the supply chain here.
+      - name: Toolchain
+        run: rustc --version && cargo --version
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            server/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('server/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Build (blocking)
+        run: cargo check --all-targets
+
+      - name: Test (blocking)
+        run: cargo test
+
+      - name: Format (advisory)
+        continue-on-error: true
+        run: cargo fmt --check
+
+      - name: Clippy (advisory)
+        continue-on-error: true
+        run: cargo clippy --all-targets
