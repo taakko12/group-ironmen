@@ -135,10 +135,10 @@ ${filters}
       this.eventListener(checkbox, "change", this.handleMemberFilterChange.bind(this));
     }
     this.eventListener(this.memberFiltersContainer.querySelector(".boss-graph__member-filter-all"), "click", () =>
-      this.setAllMembersVisible(true)
+      this.setAllMembersVisible(true),
     );
     this.eventListener(this.memberFiltersContainer.querySelector(".boss-graph__member-filter-none"), "click", () =>
-      this.setAllMembersVisible(false)
+      this.setAllMembersVisible(false),
     );
   }
 
@@ -345,7 +345,7 @@ ${filters}
       return dates.map((date) => date.toLocaleTimeString([], { hour: "numeric" }));
     } else if (normalizedPeriod === "Week") {
       return dates.map((date) =>
-        date.toLocaleString([], { timeZone: "UTC", day: "numeric", month: "short", hour: "numeric" })
+        date.toLocaleString([], { timeZone: "UTC", day: "numeric", month: "short", hour: "numeric" }),
       );
     } else if (normalizedPeriod === "Month") {
       return dates.map((date) => date.toLocaleDateString([], { timeZone: "UTC", day: "numeric", month: "short" }));

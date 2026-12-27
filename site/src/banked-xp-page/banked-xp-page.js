@@ -105,10 +105,10 @@ export class BankedXpPage extends BaseElement {
       (m) => `
   <label class="banked-xp-page__modifier">
     <input type="checkbox" class="banked-xp-page__modifier-toggle" data-modifier-id="${m.id}" ${
-        bankedXpModifierSelection.has(m.id) ? "checked" : ""
-      } />
+      bankedXpModifierSelection.has(m.id) ? "checked" : ""
+    } />
     ${m.name} (+${Math.round((m.xpMultiplier - 1) * 1000) / 10}% xp)
-  </label>`
+  </label>`,
     )
     .join("")}
 </div>`;
@@ -122,7 +122,7 @@ export class BankedXpPage extends BaseElement {
               (a) =>
                 `<option value="${a.id}" ${a.id === item.activity.id ? "selected" : ""}>${a.name} (${a.xp} xp, lvl ${
                   a.level
-                })</option>`
+                })</option>`,
             )
             .join("")}</select>`
         : `<span class="banked-xp-page__item-activity-name">${item.activity.name}</span>`;
@@ -130,7 +130,7 @@ export class BankedXpPage extends BaseElement {
     const nameTitle =
       item.cascadedQuantity > 0
         ? `${Item.itemName(
-            item.itemId
+            item.itemId,
           )}: ${item.bankQuantity.toLocaleString()} banked + ${item.cascadedQuantity.toLocaleString()} from items convertible into this`
         : `${Item.itemName(item.itemId)} x${item.quantity.toLocaleString()}`;
 
@@ -138,8 +138,8 @@ export class BankedXpPage extends BaseElement {
 <div class="banked-xp-page__item ${item.ignored ? "banked-xp-page__item--ignored" : ""}" data-item-id="${item.itemId}">
   <img class="banked-xp-page__item-icon" src="${Item.imageUrl(item.itemId, item.quantity)}" alt="" />
   <span class="banked-xp-page__item-name" title="${nameTitle}">${Item.itemName(
-      item.itemId
-    )} x${item.quantity.toLocaleString()}</span>
+    item.itemId,
+  )} x${item.quantity.toLocaleString()}</span>
   ${activityControl}
   ${BankedXpPage.secondariesHtml(item)}
   <span class="banked-xp-page__item-xp">${BankedXpPage.xpDisplayHtml(item.xp, item.effectiveXp)}</span>
@@ -161,13 +161,13 @@ export class BankedXpPage extends BaseElement {
 <span class="banked-xp-page__secondary ${
           short ? "banked-xp-page__secondary--short" : ""
         }" title="${name}: have ${Math.floor(secondary.have).toLocaleString()}, need ${Math.ceil(
-          needed
+          needed,
         ).toLocaleString()}">
   <img class="banked-xp-page__secondary-icon" src="${Item.imageUrl(secondary.itemId, secondary.have)}" alt="" />
   <span class="banked-xp-page__secondary-name">${name}</span>
   <span class="banked-xp-page__secondary-count">${Math.floor(secondary.have).toLocaleString()}/${Math.ceil(
-          needed
-        ).toLocaleString()}</span>
+    needed,
+  ).toLocaleString()}</span>
 </span>`;
       })
       .join("")}</span>`;
@@ -184,10 +184,10 @@ export class BankedXpPage extends BaseElement {
       return `<span class="banked-xp-page__xp-obtainable">${Math.round(xp).toLocaleString()} xp</span>`;
     }
     const obtainable = `<span class="banked-xp-page__xp-obtainable">${Math.round(
-      effectiveXp
+      effectiveXp,
     ).toLocaleString()} xp <span class="banked-xp-page__xp-label">obtainable</span></span>`;
     const potential = `<span class="banked-xp-page__xp-potential">${Math.round(
-      xp
+      xp,
     ).toLocaleString()} xp <span class="banked-xp-page__xp-label">potential</span></span>`;
     return `${obtainable}${potential}`;
   }

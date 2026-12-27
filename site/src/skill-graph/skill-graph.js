@@ -173,7 +173,7 @@ export class SkillGraph extends BaseElement {
 
     const memberSections = [];
     const memberEntriesSortedByXpGain = Object.entries(tableData).sort(
-      (a, b) => b[1][this.skillName].xpGain - a[1][this.skillName].xpGain
+      (a, b) => b[1][this.skillName].xpGain - a[1][this.skillName].xpGain,
     );
 
     let groupTotalXpGain = 0;
@@ -259,7 +259,7 @@ export class SkillGraph extends BaseElement {
 `;
 
     for (const memberRow of this.tableContainer.querySelectorAll(
-      ".skill-graph__member-section--collapsible .skill-graph__member-row"
+      ".skill-graph__member-section--collapsible .skill-graph__member-row",
     )) {
       this.eventListener(memberRow, "click", () => {
         memberRow.closest("tbody").classList.toggle("skill-graph__member-section--collapsed");
@@ -298,10 +298,10 @@ ${filters}
       this.eventListener(checkbox, "change", this.handleMemberFilterChange.bind(this));
     }
     this.eventListener(this.memberFiltersContainer.querySelector(".skill-graph__member-filter-all"), "click", () =>
-      this.setAllMembersVisible(true)
+      this.setAllMembersVisible(true),
     );
     this.eventListener(this.memberFiltersContainer.querySelector(".skill-graph__member-filter-none"), "click", () =>
-      this.setAllMembersVisible(false)
+      this.setAllMembersVisible(false),
     );
   }
 
@@ -418,7 +418,7 @@ ${filters}
       const [totalXpData, changeData, cumulativeChangeData] = this.dataForPlayer(
         playerSkillData,
         this.dates,
-        skillName
+        skillName,
       );
       const color = this.currentGroupData.members.get(playerSkillData.name).color;
 
@@ -509,7 +509,7 @@ ${filters}
       // NOTE: For the rest of these periods we don't know at exactly what time the events occured in the user's timezone
       // due to them being truncated. Just going to display the times in UTC
       return dates.map((date) =>
-        date.toLocaleString([], { timeZone: "UTC", day: "numeric", month: "short", hour: "numeric" })
+        date.toLocaleString([], { timeZone: "UTC", day: "numeric", month: "short", hour: "numeric" }),
       );
     } else if (normalizedPeriod === "Month") {
       return dates.map((date) => date.toLocaleDateString([], { timeZone: "UTC", day: "numeric", month: "short" }));

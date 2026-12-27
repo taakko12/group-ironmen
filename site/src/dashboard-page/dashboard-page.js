@@ -301,7 +301,7 @@ export class DashboardPage extends BaseElement {
         (s) =>
           `<div class="dashboard-page__stats-row"><span>${
             s.name
-          }</span><span class="dashboard-page__stats-value">+${s.xp.toLocaleString()} xp</span></div>`
+          }</span><span class="dashboard-page__stats-value">+${s.xp.toLocaleString()} xp</span></div>`,
       )
       .join("")}</div>`;
   }
@@ -315,7 +315,7 @@ export class DashboardPage extends BaseElement {
         (b) =>
           `<div class="dashboard-page__stats-row"><span>${
             b.name
-          }</span><span class="dashboard-page__stats-value">${b.kills.toLocaleString()} kc</span></div>`
+          }</span><span class="dashboard-page__stats-value">${b.kills.toLocaleString()} kc</span></div>`,
       )
       .join("")}</div>`;
   }
@@ -326,7 +326,7 @@ export class DashboardPage extends BaseElement {
     const label = `${
       drop.item_name
     } (${drop.gp_value.toLocaleString()} gp) <span class="dashboard-page__when" title="${new Date(
-      drop.time
+      drop.time,
     ).toLocaleString()}">${ago(drop.time)}</span>`;
     return DashboardPage.activityHtml(imageUrl, label, drop.message_link);
   }
@@ -334,7 +334,7 @@ export class DashboardPage extends BaseElement {
   static recentDeathHtml(death) {
     if (!death) return '<div class="dashboard-page__no-data">None recorded</div>';
     const label = `${new Date(death.time).toLocaleDateString()} <span class="dashboard-page__when" title="${new Date(
-      death.time
+      death.time,
     ).toLocaleString()}">${ago(death.time)}</span>`;
     return DashboardPage.activityHtml(death.image_url, label, death.message_link);
   }
@@ -350,7 +350,7 @@ export class DashboardPage extends BaseElement {
     if (imageUrl) {
       const discordOverlay = messageLink
         ? `<a class="dashboard-page__discord-link" href="${utility.discordAppLink(
-            messageLink
+            messageLink,
           )}" target="_blank" rel="noopener" title="View in Discord">↗</a>`
         : "";
       media = `
@@ -365,7 +365,7 @@ export class DashboardPage extends BaseElement {
     const standaloneDiscordLink =
       !imageUrl && messageLink
         ? `<a class="dashboard-page__discord-link dashboard-page__discord-link--standalone" href="${utility.discordAppLink(
-            messageLink
+            messageLink,
           )}" target="_blank" rel="noopener">View in Discord ↗</a>`
         : "";
 

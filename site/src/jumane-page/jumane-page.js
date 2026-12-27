@@ -84,8 +84,8 @@ export class JumanePage extends BaseElement {
         .map(
           (m) =>
             `<option value="${escapeHtml(m.name)}" ${m.name === selected ? "selected" : ""}>${escapeHtml(
-              m.name
-            )}</option>`
+              m.name,
+            )}</option>`,
         )
         .join("");
   }
@@ -178,7 +178,7 @@ export class JumanePage extends BaseElement {
   <td>${escapeHtml(event.member === "@SHARED" ? "shared storage" : event.member)}</td>
   <td>${escapeHtml(event.text)}</td>
   <td>${event.link ? `<a href="${escapeHtml(event.link)}" target="_blank" rel="noreferrer">discord</a>` : ""}</td>
-</tr>`
+</tr>`,
       )
       .join("");
 
@@ -204,7 +204,7 @@ export class JumanePage extends BaseElement {
   <td>${escapeHtml(entry.user)}</td>
   <td class="jumane-page__reply">${escapeHtml(entry.reply)}</td>
   <td>${entry.ms}ms</td>
-</tr>`
+</tr>`,
       )
       .join("");
 
@@ -215,8 +215,8 @@ export class JumanePage extends BaseElement {
     return `
 <div class="jumane-page__summary">
   ${stats.total} logged${
-      stats.failures ? ` &middot; <span class="jumane-page__bad">${stats.failures} failed</span>` : ""
-    }
+    stats.failures ? ` &middot; <span class="jumane-page__bad">${stats.failures} failed</span>` : ""
+  }
   ${used ? `&middot; ${used}` : ""}
 </div>
 <table class="jumane-page__table">
@@ -232,7 +232,7 @@ export class JumanePage extends BaseElement {
 
     const beats = Object.entries(heartbeats || {})
       .map(([name, beat]) =>
-        row(name, `${ago(beat.at)}${beat.pending !== undefined ? ` (${beat.pending} pending)` : ""}`)
+        row(name, `${ago(beat.at)}${beat.pending !== undefined ? ` (${beat.pending} pending)` : ""}`),
       )
       .join("");
 
@@ -258,14 +258,14 @@ export class JumanePage extends BaseElement {
       ${row("Groq key", config.groqConfigured ? "set" : "missing", !config.groqConfigured)}
       ${row(
         "Ambient chat",
-        config.ambientChatChance > 0 ? `${(config.ambientChatChance * 100).toFixed(1)}% of messages` : "off"
+        config.ambientChatChance > 0 ? `${(config.ambientChatChance * 100).toFixed(1)}% of messages` : "off",
       )}
       ${row("Death roasts", `${(config.deathRoastChance * 100).toFixed(0)}% of deaths`)}
       ${row("Custom commands", config.customCommandCount)}
       ${row(
         "Command storage",
         config.commandsPersisted ? "on a volume" : "ephemeral -- lost on deploy",
-        !config.commandsPersisted
+        !config.commandsPersisted,
       )}
     </table>
   </div>

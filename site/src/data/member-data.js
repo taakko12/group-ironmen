@@ -405,7 +405,7 @@ export class MemberData {
 
       const xpRate = BankedXpModifiers.forSkill(activity.skill).reduce(
         (rate, modifier) => (bankedXpModifierSelection.has(modifier.id) ? rate * modifier.xpMultiplier : rate),
-        activity.xp
+        activity.xp,
       );
 
       // Ignored items still show in the list (so they can be un-ignored) but

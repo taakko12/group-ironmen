@@ -97,7 +97,7 @@ export class GroupData {
               groupItem,
               this.textFilters,
               this.playerFilter,
-              this.mustBankFilter
+              this.mustBankFilter,
             );
           }
 

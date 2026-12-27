@@ -59,7 +59,9 @@ dashboard-page {
   min-width: 280px;
   padding: 20px;
   border-radius: 6px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 @media (max-width: 1000px) {
@@ -242,7 +244,9 @@ dashboard-page {
   box-sizing: border-box;
   background: rgba(0, 0, 0, 0);
   backdrop-filter: blur(0px);
-  transition: background 0.28s ease, backdrop-filter 0.28s ease;
+  transition:
+    background 0.28s ease,
+    backdrop-filter 0.28s ease;
 }
 
 .dashboard-page__lightbox--visible {
@@ -261,7 +265,9 @@ dashboard-page {
   max-height: 88vh;
   padding: 8px;
   border-radius: 6px;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
   transform-origin: center center;
 }
 
@@ -293,7 +299,9 @@ dashboard-page {
   line-height: 1;
   cursor: pointer;
   opacity: 0.85;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
 }
 
 .dashboard-page__lightbox-close:hover {
@@ -332,7 +340,9 @@ dashboard-page {
   font-size: 0.9em;
   line-height: 1;
   opacity: 0.75;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
 }
 
 .dashboard-page__discord-link:hover {

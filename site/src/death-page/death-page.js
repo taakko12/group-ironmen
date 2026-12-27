@@ -102,7 +102,7 @@ export class DeathPage extends BaseElement {
       <td>${row.name}</td>
       <td>${row.count}</td>
       <td>${DeathPage.mostRecentDeathHtml(row.mostRecent)}</td>
-    </tr>`
+    </tr>`,
       )
       .join("")}
   </tbody>
@@ -118,7 +118,7 @@ export class DeathPage extends BaseElement {
     const content = `${img}<span>${label}</span>`;
     return death.message_link
       ? `<a class="death-page__recent-link" href="${utility.discordAppLink(
-          death.message_link
+          death.message_link,
         )}" target="_blank" rel="noopener">${content}</a>`
       : `<span class="death-page__recent-link">${content}</span>`;
   }

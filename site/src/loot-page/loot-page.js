@@ -98,7 +98,7 @@ export class LootPage extends BaseElement {
   renderAll() {
     const selectedPlayer = this.playerFilter.value;
     const filteredLoot = this.lootData.filter(
-      (member) => selectedPlayer === "@ALL" || !selectedPlayer || member.name === selectedPlayer
+      (member) => selectedPlayer === "@ALL" || !selectedPlayer || member.name === selectedPlayer,
     );
 
     this.renderLeaderboard(filteredLoot);
@@ -188,7 +188,7 @@ export class LootPage extends BaseElement {
       <td>${row.total.toLocaleString()} gp</td>
       <td>${row.count}</td>
       <td>${LootPage.mostRecentDropHtml(row.mostRecent)}</td>
-    </tr>`
+    </tr>`,
       )
       .join("")}
   </tbody>
@@ -205,7 +205,7 @@ export class LootPage extends BaseElement {
     const content = `${img}<span>${label}</span>`;
     return drop.message_link
       ? `<a class="loot-page__recent-link" href="${utility.discordAppLink(
-          drop.message_link
+          drop.message_link,
         )}" target="_blank" rel="noopener">${content}</a>`
       : `<span class="loot-page__recent-link">${content}</span>`;
   }

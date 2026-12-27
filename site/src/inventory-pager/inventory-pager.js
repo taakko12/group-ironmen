@@ -178,7 +178,7 @@ export class InventoryPager extends BaseElement {
     const previousPageItems = this.pageItems;
 
     const items = [...Object.values(groupData.groupItems), ...Object.values(groupData.potionStorageItems)].filter(
-      (item) => item.visible
+      (item) => item.visible,
     );
     this.numberOfPages = Math.floor(items.length / this.pageLimit);
     this.numberOfItems = items.length;

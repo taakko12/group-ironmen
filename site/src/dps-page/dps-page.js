@@ -81,7 +81,7 @@ export class DpsPage extends BaseElement {
             (match, index) =>
               `<div class="dps-page__result" data-index="${index}">${escapeHtml(match.name)}${
                 match.version ? ` <span class="dps-page__result-version">[${escapeHtml(match.version)}]</span>` : ""
-              }</div>`
+              }</div>`,
           )
           .join("")
       : `<div class="dps-page__result">Nothing matches that.</div>`;
@@ -143,7 +143,7 @@ export class DpsPage extends BaseElement {
             `<span class="dps-page__style ${
               target.styles.includes(style) ? "dps-page__style--on" : ""
             }" data-index="${index}" data-style="${style}"
-             title="Can this be attacked with ${style}?">${style[0].toUpperCase()}</span>`
+             title="Can this be attacked with ${style}?">${style[0].toUpperCase()}</span>`,
         ).join("");
         return `<span class="dps-page__chip">${escapeHtml(target.name)}${
           target.version ? ` <span class="dps-page__result-version">[${escapeHtml(target.version)}]</span>` : ""
@@ -192,8 +192,8 @@ export class DpsPage extends BaseElement {
         name
           ? `<span class="dps-page__slot-lock ${locked.has(name) ? "dps-page__lock--on" : ""} dps-page__lock"
                    data-name="${escapeHtml(name)}" title="Lock ${escapeHtml(name)}">${
-              locked.has(name) ? "🔒" : "🔓"
-            }</span>`
+                     locked.has(name) ? "🔒" : "🔓"
+                   }</span>`
           : ""
       }</div>`;
     }).join("");
@@ -208,7 +208,7 @@ export class DpsPage extends BaseElement {
       cells.push(
         `<div class="dps-page__inv-slot" title="${item ? escapeHtml(item.name) : ""}">${
           known ? `<item-box item-id="${item.itemId}" item-quantity="1" no-tooltip></item-box>` : ""
-        }</div>`
+        }</div>`,
       );
     }
 
@@ -252,7 +252,7 @@ export class DpsPage extends BaseElement {
   <td>${escapeHtml(fight.weapon)}</td>
   <td>${fight.swapsFromWorn.length ? escapeHtml(fight.swapsFromWorn.join(", ")) : "&mdash;"}</td>
   <td>${fight.inBag}</td>
-</tr>`
+</tr>`,
       )
       .join("");
 
@@ -267,7 +267,7 @@ export class DpsPage extends BaseElement {
         (step) =>
           `<tr><td>${step.budget}</td><td>${step.score.toFixed(3)}</td><td>${
             step.marginal > 0 ? "+" : ""
-          }${step.marginal.toFixed(3)}</td></tr>`
+          }${step.marginal.toFixed(3)}</td></tr>`,
       )
       .join("")}
   </table>
