@@ -6,8 +6,10 @@ name: Weekly upstream sync
 #   1. Cache dumps. Upstream regenerates the game cache every Wednesday after
 #      the OSRS update. These are pure data, mechanical, and validated by
 #      cache-data.test.js -- there is no judgement in them, so this workflow
-#      syncs them itself and opens a PR rather than telling a human to run two
-#      commands every week. A chore on a weekly cadence always rots.
+#      commits them itself rather than telling a human to run two commands
+#      every week. A chore on a weekly cadence always rots. There is no review
+#      step because there was never a review: the PR sat unmerged for seven
+#      weeks while cache-data.test.js was the only thing actually checking it.
 #   2. Actual commits. This fork has diverged (per-member colors, banked XP,
 #      boss tracking, bank pings, gear goals, the egress work), so these need
 #      reading and porting piece-by-piece. That is the only part worth a ping.
@@ -24,15 +26,12 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      GH_TOKEN: ${{ github.token }}
-      BRANCH: cache-sync
       # Deliberately not map_icons.json, map.json or map_links.json: our own
       # commits carry changes in those, so a blind checkout would silently
       # revert the clickable map transport links. Everything below is provably
@@ -102,7 +101,7 @@ jobs:
 
       # The gate. Upstream runs these same tests on their own dump PRs, so a
       # failure here means the dump is bad rather than that we are behind --
-      # no PR gets opened and the ping says so.
+      # nothing gets pushed and the ping says so.
       - name: Validate the synced data
         if: steps.sync.outputs.changed == 'true'
         working-directory: site
@@ -110,8 +109,8 @@ jobs:
           npm ci
           npm test -- cache-data.test.js
 
-      - name: Open or update the catalog PR
-        id: pr
+      - name: Commit and push the refresh
+        id: push
         if: steps.sync.outputs.changed == 'true'
         run: |
           REV=$(git log -1 --format='%s' upstream/master | grep -oE 'rev [0-9]+' || echo 'unknown rev')
@@ -120,37 +119,28 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git checkout -b "$BRANCH"
           # By path, never -A: anything else in the tree is scratch from an
-          # earlier step and has no business in a data-only PR.
+          # earlier step and has no business in a data-only commit.
           git add $DATA_PATHS .github/upstream-sync.json
           git commit -m "chore: sync upstream cache data ($REV)" \
-            -m "Automated by .github/workflows/upstream-check.yml. Data only -- item catalog, quests, collection log and map labels, validated by cache-data.test.js before this was opened." \
+            -m "Automated by .github/workflows/upstream-check.yml. Data only -- item catalog, quests, collection log and map labels, validated by cache-data.test.js before this landed." \
             -m "Synced from christoabrown/group-ironmen@${{ steps.diff.outputs.upstream_head }}"
-          git push -f origin "$BRANCH"
 
-          # -R is not optional on a fork: gh defaults a PR's base repo to the
-          # parent, so without it this tries to open the PR against
-          # christoabrown/group-ironmen and dies on "Resource not accessible
-          # by integration".
-          #
-          # A PR already open just took the force-push; creating a second one
-          # is the only thing that needs guarding.
-          URL=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json url -q '.[0].url')
-          if [ -z "$URL" ]; then
-            URL=$(gh pr create -R "$GITHUB_REPOSITORY" --head "$BRANCH" --base master \
-              --title "chore: sync upstream cache data ($REV)" \
-              --body "Catalog refresh from upstream, data files only. \`cache-data.test.js\` passed before this opened. Merging makes new items searchable on the gear page and nameable in bank pings.")
-          fi
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          # ponytail: plain push, no rebase-retry. If master moved since the
+          # checkout this is rejected and the run goes red, which is the
+          # correct outcome for a weekly job -- next Thursday picks it up.
+          git push origin HEAD:master
+
+          echo "rev=$REV" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Build the report
         id: report
         run: |
           {
             if [ "${{ steps.sync.outputs.changed }}" = 'true' ]; then
-              printf ':package: Catalog refresh ready: **%s** files from upstream, validated. Merge to ship it.\n%s\n' \
-                "${{ steps.sync.outputs.files }}" "${{ steps.pr.outputs.url }}"
+              printf ':package: Catalog refresh shipped: **%s** files from upstream, validated, pushed to master as `%s` (%s).\n' \
+                "${{ steps.sync.outputs.files }}" "${{ steps.push.outputs.sha }}" "${{ steps.push.outputs.rev }}"
             fi
             if [ "${{ steps.diff.outputs.feature_count }}" -gt 0 ]; then
               printf '\n:eyes: **%s** upstream commit(s) need a decision:\n' "${{ steps.diff.outputs.feature_count }}"
