@@ -46,7 +46,7 @@ export class InventoryItem extends BaseElement {
     }
   }
 
-  /* eslint-disable no-unused-vars */
+  /* eslint-disable no-unused-vars, no-useless-assignment */
   html() {
     const item = this.item;
     let playerHtml = "";
@@ -66,7 +66,7 @@ export class InventoryItem extends BaseElement {
 
     return `{{inventory-item.html}}`;
   }
-  /* eslint-enable no-unused-vars */
+  /* eslint-enable no-unused-vars, no-useless-assignment */
 
   playerHtml(playerName) {
     const quantity = this.item.quantities[playerName];
