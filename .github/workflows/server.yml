@@ -59,7 +59,7 @@ jobs:
       - name: Toolchain
         run: rustc --version && cargo --version
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry/index
@@ -71,6 +71,14 @@ jobs:
 
       - name: Build (blocking)
         run: cargo check --all-targets
+
+      # server/secret is gitignored for good reason: crypto.rs mixes it into
+      # every token hash, and it panics outright when the file is missing --
+      # which poisons a LazyLock and takes all 24 integration tests down with
+      # it. The tests only need it to exist and stay constant for the run; the
+      # database it hashes against dies with the service container.
+      - name: Throwaway hashing secret
+        run: echo "ci-only-not-a-real-secret" > secret
 
       - name: Test (blocking)
         run: cargo test
