@@ -117,10 +117,10 @@ pub async fn background_worker(
             }
         }
 
-        // Process coalesced shared-bank updates in a single transaction
-        // after all chunks complete. This ensures one update per group per
-        // batch and prevents concurrent chunks from updating the same
-        // shared-bank row.
+        // Process coalesced shared-bank updates in a single statement after
+        // all chunks complete. This ensures one update per group per batch
+        // and prevents concurrent chunks from updating the same shared-bank
+        // row.
         if !shared_bank_updates.is_empty() {
             if let Err(e) = process_shared_bank_updates(&pool, &shared_bank_updates).await {
                 log::error!(
@@ -310,15 +310,17 @@ fn merge_group_member(older: &mut GroupMember, newer: &GroupMember) {
 /// `Some(vec![1, 2, 3])` becomes `Some("{1,2,3}")`, `None` stays `None`.
 /// Used for deposit bank updates where int4[] columns are passed as
 /// text[] and cast to int4[] in the SQL SET clause.
+fn int4_slice_to_text(v: &[i32]) -> String {
+    if v.is_empty() {
+        "{}".to_string()
+    } else {
+        let items: Vec<String> = v.iter().map(|i| i.to_string()).collect();
+        format!("{{{}}}", items.join(","))
+    }
+}
+
 fn int4_array_to_text(arr: &Option<Vec<i32>>) -> Option<String> {
-    arr.as_ref().map(|v| {
-        if v.is_empty() {
-            "{}".to_string()
-        } else {
-            let items: Vec<String> = v.iter().map(|i| i.to_string()).collect();
-            format!("{{{}}}", items.join(","))
-        }
-    })
+    arr.as_ref().map(|v| int4_slice_to_text(v))
 }
 
 static VALUES_STATEMENTS: OnceLock<HashMap<usize, String>> = OnceLock::new();
@@ -595,24 +597,34 @@ async fn process_shared_bank_updates(
         return Ok(());
     }
 
-    let mut client = pool.get().await?;
-    let transaction = client.transaction().await?;
+    let client = pool.get().await?;
 
-    let stmt = transaction
+    // One statement for the batch, the same shape process_bank_side_effects
+    // already uses above. The loop this replaces cost a round trip per group,
+    // wrapped in a BEGIN and a COMMIT for two more -- and a single UPDATE is
+    // atomic on its own, so the transaction went with the loop.
+    let stmt = client
         .prepare_cached(
-            r#"UPDATE groupironman.members SET bank=$1, bank_last_update=NOW()
-WHERE group_id=$2 AND member_name=$3"#,
+            r#"UPDATE groupironman.members AS a
+SET bank = t.new_bank::int4[], bank_last_update = NOW()
+FROM UNNEST($1::int8[], $2::text[]) AS t(group_id, new_bank)
+WHERE a.group_id = t.group_id AND a.member_name = $3"#,
         )
         .await?;
 
-    for (group_id, shared_bank) in updates {
-        transaction
-            .execute(&stmt, &[shared_bank, group_id, &SHARED_MEMBER])
-            .await
-            .map_err(ApiError::UpdateGroupMemberError)?;
-    }
+    let group_ids: Vec<i64> = updates.iter().map(|(group_id, _)| *group_id).collect();
+    let banks: Vec<String> = updates
+        .iter()
+        .map(|(_, bank)| int4_slice_to_text(bank))
+        .collect();
 
-    transaction.commit().await?;
+    let params: [&(dyn tokio_postgres::types::ToSql + Sync); 3] =
+        [&group_ids, &banks, &SHARED_MEMBER];
+
+    client
+        .execute(&stmt, &params)
+        .await
+        .map_err(ApiError::UpdateGroupMemberError)?;
 
     Ok(())
 }
