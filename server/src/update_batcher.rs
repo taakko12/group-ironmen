@@ -700,8 +700,8 @@ mod tests {
 
     #[test]
     fn test_merge_deposited_saturating_add_prevents_overflow() {
-        let older = vec![1, i32::MAX as i32];
-        let newer = vec![1, i32::MAX as i32];
+        let older = vec![1, i32::MAX];
+        let newer = vec![1, i32::MAX];
         let result = merge_deposited(&older, &newer);
         let map: HashMap<i32, i32> = result.chunks_exact(2).map(|c| (c[0], c[1])).collect();
         // i32::MAX + i32::MAX = 4294967294 (i64), which truncates to -2 as i32.

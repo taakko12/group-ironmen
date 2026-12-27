@@ -479,9 +479,7 @@ pub async fn get_attachment_urls(
     query: web::Query<AttachmentUrlsQuery>,
 ) -> Result<web::Json<StaleAttachments>, Error> {
     let client: Client = db_pool.get().await.map_err(ApiError::PoolError)?;
-    let expiring_before = query
-        .expiring_before
-        .unwrap_or_else(|| DateTime::<Utc>::MAX_UTC);
+    let expiring_before = query.expiring_before.unwrap_or(DateTime::<Utc>::MAX_UTC);
     let result = db::get_attachment_urls(&client, auth.group_id, &expiring_before).await?;
     Ok(web::Json(result))
 }

@@ -484,7 +484,7 @@ pub async fn update_wom_gains(db_pool: &Pool, cycle: u64) -> Result<(), ApiError
         serde_json::from_str(&WOM_GAINS.load()).unwrap_or_default();
 
     for period in WOM_PERIODS {
-        if cycle % period_cycle_divisor(period) != 0 {
+        if !cycle.is_multiple_of(period_cycle_divisor(period)) {
             continue;
         }
         let mut period_gains = all_gains.remove(period).unwrap_or_default();

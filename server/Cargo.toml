@@ -42,3 +42,11 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+
+[lints.clippy]
+# Bank and deposit columns are flat [item_id, quantity, ...] arrays, and
+# chunks_exact(2) is how every one of the ten sites walks them. clippy wants
+# as_chunks::<2>(), which hands back a (chunks, remainder) tuple and reads
+# worse for a pair walk -- and rewriting quantity accumulation to satisfy a
+# style lint is not a trade worth making.
+chunks_exact_to_as_chunks = "allow"
