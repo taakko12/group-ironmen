@@ -52,3 +52,27 @@ impl Config {
         Ok(basic_toml::from_str(&config_str)?)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // config.toml itself is gitignored, so the example is the only checked-in
+    // description of the shape. This fails if a field is added to Config
+    // without being documented there, or if the example stops parsing.
+    #[test]
+    fn example_config_parses() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/config.toml.example");
+        let text = std::fs::read_to_string(path).expect("config.toml.example should exist");
+        let config: Config =
+            basic_toml::from_str(&text).expect("config.toml.example should parse into Config");
+
+        // The value that matters: main.rs builds two pools from this, so this
+        // is half of the server's real connection ceiling.
+        assert_eq!(
+            config.pg.pool.expect("example should set pool").max_size,
+            16
+        );
+        assert!(!config.hcaptcha.enabled);
+    }
+}

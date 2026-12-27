@@ -1,0 +1,47 @@
+# Copy to config.toml and fill in. config.toml is gitignored -- it holds the
+# database password, so it must never be committed.
+#
+# In the Docker image this file is not used: docker-entrypoint.sh generates
+# config.toml from PG_USER, PG_PASSWORD, PG_HOST, PG_PORT and PG_DB. Keep the
+# two in step when adding a setting here.
+#
+# Parsed by basic_toml into the Config struct in src/config.rs.
+#
+# The server also needs a "secret" file beside this one (gitignored too):
+# src/crypto.rs reads it at startup to hash group tokens and panics if it
+# is missing. Any non-empty line works locally -- changing it invalidates
+# every existing group token.
+
+[pg]
+user = "postgres"
+password = "replace-me"
+host = "localhost"
+port = 5432
+dbname = "groupironmen"
+
+# Connections per pool. Leave this set: main.rs builds TWO pools from this
+# same config -- one for serving requests, one for the update batcher, so the
+# batcher cannot starve request handling -- which means the server opens up to
+# 2 x max_size connections. At 16 that is 32, which is what deployments
+# actually run (docker-entrypoint.sh hardcodes 16).
+#
+# Omitting it is the trap: deadpool then defaults to roughly cpus x 4 PER
+# POOL, so a 16-core host would try for ~128 connections and exhaust a pooler.
+pool.max_size = 16
+
+# Do not set pool.timeouts here -- main.rs overwrites wait/create/recycle with
+# 5s after loading this file. Without them a stalled Postgres leaves pool.get()
+# waiting forever and the request dies to Railway's 15s edge timeout as a 502
+# instead of returning a clean error. Change them in main.rs, not here.
+
+# Optional. Defaults to Info when the section is absent.
+# One of: "Info", "Warn", "Error".
+[logger]
+level = "Info"
+
+# Optional. Defaults to disabled when the section is absent. When enabled is
+# true, both keys must be present. Guards group creation only.
+[hcaptcha]
+enabled = false
+sitekey = ""
+secret = ""
