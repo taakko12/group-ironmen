@@ -37,7 +37,7 @@ app.use(express.static('.'));
 if (backend) {
   console.log(`Backend for api calls: ${backend}`);
   app.use(express.json());
-  app.use('/api*', (req, res, next) => {
+  app.use('/api', (req, res, next) => {
     const forwardUrl = backend + req.originalUrl;
     console.log(`Calling backend ${forwardUrl}`);
     const headers = Object.assign({}, req.headers);
@@ -70,7 +70,7 @@ if (backend) {
   console.log("No backend supplied for api calls, not going to handle api requests");
 }
 
-app.get('*', function (request, response) {
+app.get('/{*splat}', function (request, response) {
   if (request.path.includes('/map') && request.path.includes('.png')) {
     response.sendStatus(404);
   } else {

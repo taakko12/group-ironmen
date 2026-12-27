@@ -175,7 +175,7 @@ if (watch) {
   const chokidar = require('chokidar');
   const watcher = chokidar.watch('src', {
     ignorePermissionErrors: true,
-    ignored: ".#*"
+    ignored: /(^|[\\/])\.#/
   });
   watcher.on('change', (event, path) => {
     build();
