@@ -1,12 +1,7 @@
 const fs = require('fs');
-const glob = require('glob');
 
-const files = [
-  ...glob.sync('public/*.js'),
-  ...glob.sync('public/*.map'),
-  ...glob.sync('public/*.html')
-];
-
-for (const file of files) {
+// fs.globSync is stdlib from Node 22; the workflow pins 24. It replaced the
+// glob dependency, which was three calls away from being a build-time dep.
+for (const file of fs.globSync('public/*.{js,map,html}')) {
   fs.rmSync(file);
 }
