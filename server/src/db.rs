@@ -1561,11 +1561,8 @@ pub async fn add_manual_bank_pings_batch(
     // one player with several items checked, occasionally a couple more),
     // rather than once per request.
     let mut member_ids: HashMap<&str, i64> = HashMap::new();
-    let stmt = client
-        .prepare_cached(
-            "INSERT INTO groupironman.bank_pings (member_id, item_id, reason) VALUES ($1, $2, 'manual')",
-        )
-        .await?;
+    let mut ping_member_ids: Vec<i64> = Vec::with_capacity(requests.len());
+    let mut ping_item_ids: Vec<i32> = Vec::with_capacity(requests.len());
 
     for request in requests {
         let member_id = match member_ids.get(request.member_name.as_str()) {
@@ -1585,11 +1582,27 @@ pub async fn add_manual_bank_pings_batch(
             }
         };
 
-        client
-            .execute(&stmt, &[&member_id, &request.item_id])
-            .await
-            .map_err(ApiError::RequestBankError)?;
+        ping_member_ids.push(member_id);
+        ping_item_ids.push(request.item_id);
     }
+
+    // One insert for the whole batch. This used to run a round trip per
+    // request, and MAX_BATCH_BANK_REQUESTS allows 200 of them, so a full
+    // batch meant 200 sequential waits on a "batch" endpoint. Names are
+    // resolved above first so an unknown one still fails the whole call
+    // before anything is written.
+    let stmt = client
+        .prepare_cached(
+            r#"INSERT INTO groupironman.bank_pings (member_id, item_id, reason)
+SELECT member_id, item_id, 'manual'
+FROM UNNEST($1::int8[], $2::int4[]) AS t(member_id, item_id)"#,
+        )
+        .await?;
+
+    client
+        .execute(&stmt, &[&ping_member_ids, &ping_item_ids])
+        .await
+        .map_err(ApiError::RequestBankError)?;
 
     Ok(())
 }

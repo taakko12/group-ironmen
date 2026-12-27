@@ -5,7 +5,7 @@ use tokio_postgres::NoTls;
 use server::config::Config;
 use server::db;
 use server::error::ApiError;
-use server::models::{CreateGroup, GroupMember, SHARED_MEMBER};
+use server::models::{CreateGroup, GroupMember, RequestBank, SHARED_MEMBER};
 use server::update_batcher;
 
 /// Serializes integration tests since they all share the same database
@@ -1485,5 +1485,94 @@ async fn test_delete_missing_member_is_not_found() {
         matches!(result, Err(ApiError::MemberNotFound)),
         "deleting a member that does not exist should be MemberNotFound, got {:?}",
         result.map(|_| "Ok")
+    );
+}
+
+// add_manual_bank_pings_batch used to run one INSERT per request, and
+// MAX_BATCH_BANK_REQUESTS allows 200 of them. It is a single UNNEST insert
+// now; these cover that it still writes every row, and still refuses the
+// whole batch when a name is wrong.
+#[tokio::test]
+async fn test_manual_bank_pings_batch_inserts_every_request() {
+    let _guard = TEST_MUTEX.lock().await;
+    let pool = create_test_pool().await;
+    let group_id = setup_test_group(&pool).await;
+    let client = pool.get().await.expect("failed to get client");
+
+    let requests = vec![
+        RequestBank {
+            member_name: "alice".to_string(),
+            item_id: 4151,
+        },
+        RequestBank {
+            member_name: "alice".to_string(),
+            item_id: 11802,
+        },
+        RequestBank {
+            member_name: "bob".to_string(),
+            item_id: 4151,
+        },
+    ];
+
+    db::add_manual_bank_pings_batch(&client, group_id, &requests)
+        .await
+        .expect("batch should be accepted");
+
+    let rows = client
+        .query(
+            "SELECT m.member_name::text, p.item_id, p.reason
+             FROM groupironman.bank_pings p
+             JOIN groupironman.members m ON m.member_id = p.member_id
+             WHERE m.group_id = $1
+             ORDER BY m.member_name, p.item_id",
+            &[&group_id],
+        )
+        .await
+        .expect("failed to read bank_pings");
+
+    let got: Vec<(String, i32, String)> = rows
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect();
+
+    assert_eq!(
+        got,
+        vec![
+            ("alice".to_string(), 4151, "manual".to_string()),
+            ("alice".to_string(), 11802, "manual".to_string()),
+            ("bob".to_string(), 4151, "manual".to_string()),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn test_manual_bank_pings_batch_writes_nothing_when_a_name_is_unknown() {
+    let _guard = TEST_MUTEX.lock().await;
+    let pool = create_test_pool().await;
+    let group_id = setup_test_group(&pool).await;
+    let client = pool.get().await.expect("failed to get client");
+
+    let requests = vec![
+        RequestBank {
+            member_name: "alice".to_string(),
+            item_id: 4151,
+        },
+        RequestBank {
+            member_name: "nobody".to_string(),
+            item_id: 11802,
+        },
+    ];
+
+    let result = db::add_manual_bank_pings_batch(&client, group_id, &requests).await;
+    assert!(result.is_err(), "an unknown member should reject the batch");
+
+    let count: i64 = client
+        .query_one("SELECT COUNT(*) FROM groupironman.bank_pings", &[])
+        .await
+        .expect("failed to count bank_pings")
+        .get(0);
+    assert_eq!(
+        count, 0,
+        "a rejected batch must not write alice's row either"
     );
 }
