@@ -286,4 +286,19 @@ describe("api", () => {
 
     expect(enableSpy).toHaveBeenCalledWith("gim", "token");
   });
+
+  // Demo mode calls api.enable() with no arguments, so groupName is undefined.
+  // These three had no exampleDataEnabled guard, so they built a URL around
+  // that undefined and hit the real backend, which 400s with an empty body --
+  // and response.json() on an empty body threw, so the demo dashboard rendered
+  // "Failed to load SyntaxError: Unexpected end of JSON input" and zero cards.
+  it("serves loot, death and wom gains locally in demo mode instead of calling the backend", async () => {
+    api.exampleDataEnabled = true;
+
+    await expect(api.getLootData()).resolves.toEqual([]);
+    await expect(api.getDeathData()).resolves.toEqual([]);
+    await expect(api.getWomGains("Week")).resolves.toEqual({});
+
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
 });

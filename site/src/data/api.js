@@ -395,6 +395,11 @@ class Api {
   // selected range actually needs rather than the whole, ever-growing
   // history by default.
   async getLootData(since) {
+    // No loot fixtures in example-data, so the demo has nothing to show here.
+    // Without this the URL is built from an undefined groupName and hits the
+    // real backend, which 400s with an empty body -- and the empty body is
+    // what made the demo dashboard render "Failed to load SyntaxError".
+    if (this.exampleDataEnabled) return [];
     const params = since ? `?since=${encodeURIComponent(since)}` : "";
     const response = await fetch(`${this.lootDataUrl}${params}`, {
       headers: {
@@ -405,6 +410,7 @@ class Api {
   }
 
   async getDeathData(since) {
+    if (this.exampleDataEnabled) return [];
     const params = since ? `?since=${encodeURIComponent(since)}` : "";
     const response = await fetch(`${this.deathDataUrl}${params}`, {
       headers: {
@@ -559,6 +565,9 @@ class Api {
   }
 
   async getWomGains(period) {
+    // Keyed by member name; the render helpers already treat a missing member
+    // as "No XP gained", so an empty object is the whole demo story.
+    if (this.exampleDataEnabled) return {};
     const response = await fetch(`${this.womGainsUrl}?period=${period}`, {
       headers: {
         Authorization: this.groupToken,
