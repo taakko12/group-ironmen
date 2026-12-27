@@ -130,9 +130,10 @@ pub async fn get_member_id(
         )
         .await?;
     let member_id: i64 = client
-        .query_one(&get_member_id_stmt, &[&group_id, &member_name])
+        .query_opt(&get_member_id_stmt, &[&group_id, &member_name])
         .await
         .map_err(ApiError::DeleteGroupMemberError)?
+        .ok_or(ApiError::MemberNotFound)?
         .try_get(0)?;
     Ok(member_id)
 }
@@ -198,10 +199,16 @@ pub async fn rename_group_member(
             "UPDATE groupironman.members SET member_name=$1 WHERE group_id=$2 AND member_name=$3",
         )
         .await?;
-    client
+    let renamed = client
         .execute(&stmt, &[&new_name, &group_id, &original_name])
         .await
         .map_err(ApiError::RenameGroupMemberError)?;
+    // Without this the UPDATE matching nothing still reported success and
+    // still wrote a name-change row, inventing history for a member that
+    // never existed under either name.
+    if renamed == 0 {
+        return Err(ApiError::MemberNotFound);
+    }
     record_name_change(client, group_id, original_name, new_name).await?;
     Ok(())
 }

@@ -4,6 +4,7 @@ use tokio_postgres::NoTls;
 
 use server::config::Config;
 use server::db;
+use server::error::ApiError;
 use server::models::{CreateGroup, GroupMember, SHARED_MEMBER};
 use server::update_batcher;
 
@@ -1410,5 +1411,79 @@ async fn test_active_member_holding_tagged_item_is_not_pinged() {
     assert!(
         pings.is_empty(),
         "a member who is still online should not be pinged for holding the item"
+    );
+}
+
+/// Renaming a member that does not exist used to report success and write a
+/// name_changes row anyway, inventing history for a member that never
+/// existed under either name. It is a 404 now, and writes nothing.
+#[tokio::test]
+async fn test_rename_missing_member_is_not_found() {
+    let _guard = TEST_MUTEX.lock().await;
+    let pool = create_test_pool().await;
+    let group_id = setup_test_group(&pool).await;
+    let client = pool.get().await.expect("failed to get client");
+
+    let result = db::rename_group_member(&client, group_id, "nobody", "somebody").await;
+
+    assert!(
+        matches!(result, Err(ApiError::MemberNotFound)),
+        "renaming a member that does not exist should be MemberNotFound, got {:?}",
+        result.map(|_| "Ok")
+    );
+
+    let rows = client
+        .query(
+            "SELECT old_name FROM groupironman.name_changes WHERE group_id=$1",
+            &[&group_id],
+        )
+        .await
+        .expect("failed to read name_changes");
+    assert!(
+        rows.is_empty(),
+        "a failed rename must not leave a name_changes row behind"
+    );
+}
+
+/// Guards the above against over-correcting: a real rename still works and
+/// still records the change.
+#[tokio::test]
+async fn test_rename_existing_member_still_records_the_change() {
+    let _guard = TEST_MUTEX.lock().await;
+    let pool = create_test_pool().await;
+    let group_id = setup_test_group(&pool).await;
+    let client = pool.get().await.expect("failed to get client");
+
+    db::rename_group_member(&client, group_id, "alice", "alicia")
+        .await
+        .expect("renaming an existing member should succeed");
+
+    let rows = client
+        .query(
+            "SELECT old_name, new_name FROM groupironman.name_changes WHERE group_id=$1",
+            &[&group_id],
+        )
+        .await
+        .expect("failed to read name_changes");
+    assert_eq!(rows.len(), 1, "expected exactly one name change recorded");
+    assert_eq!(rows[0].get::<_, String>("old_name"), "alice");
+    assert_eq!(rows[0].get::<_, String>("new_name"), "alicia");
+}
+
+/// Deleting a member that does not exist came back as a 500, because
+/// get_member_id used query_one and a zero-row result is an error there.
+#[tokio::test]
+async fn test_delete_missing_member_is_not_found() {
+    let _guard = TEST_MUTEX.lock().await;
+    let pool = create_test_pool().await;
+    let group_id = setup_test_group(&pool).await;
+    let mut client = pool.get().await.expect("failed to get client");
+
+    let result = db::delete_group_member(&mut client, group_id, "nobody").await;
+
+    assert!(
+        matches!(result, Err(ApiError::MemberNotFound)),
+        "deleting a member that does not exist should be MemberNotFound, got {:?}",
+        result.map(|_| "Ok")
     );
 }

@@ -61,6 +61,10 @@ pub enum ApiError {
     #[from(ignore)]
     GetCollectionLogError(tokio_postgres::error::Error),
     GroupFullError,
+    /// No member of the group has the given name. Only ever raised
+    /// behind group authentication, so unlike a missing *group* it is
+    /// safe to confirm: the caller already proved it holds the token.
+    MemberNotFound,
     UreqError(ureq::Error),
     GroupMemberValidationError(String),
 }
@@ -78,7 +82,7 @@ impl ResponseError for ApiError {
         match *self {
             ApiError::PoolError(ref err) => {
                 log::error!("PoolError: {}", err);
-                HttpResponse::InternalServerError().body(format!("PoolError: {}", err))
+                HttpResponse::InternalServerError().finish()
             }
             ApiError::GroupCreationError(ref err) => handle_pg_error(err, "GroupCreationError"),
             ApiError::UpdateGroupMemberError(ref err) => {
@@ -125,13 +129,14 @@ impl ResponseError for ApiError {
             }
             ApiError::SerdeJsonError(ref err) => {
                 log::error!("SerdeJsonError: {}", err);
-                HttpResponse::InternalServerError().body(format!("SerdeJsonError: {}", err))
+                HttpResponse::InternalServerError().finish()
             }
             ApiError::GroupFullError => HttpResponse::BadRequest()
                 .body("Group has already reached the maximum amount of players"),
+            ApiError::MemberNotFound => HttpResponse::NotFound().body("Member not found"),
             ApiError::UreqError(ref err) => {
                 log::error!("UreqError: {}", err);
-                HttpResponse::InternalServerError().body(format!("UreqError: {}", err))
+                HttpResponse::InternalServerError().finish()
             }
             ApiError::GroupMemberValidationError(ref reason) => {
                 log::error!("Validation error: {}", reason);
