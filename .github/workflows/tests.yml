@@ -1,0 +1,35 @@
+name: Tests
+
+# Nothing ran the 256 tests in site/test until this existed: the weekly sync
+# workflow is on a schedule and only ever runs cache-data.test.js, so a push
+# or a PR got no test run at all.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # husky's prepare script has no business running in CI.
+      HUSKY: '0'
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: site/package-lock.json
+
+      - run: npm ci
+
+      - run: npm test
+
+      # Same gate as the pre-commit hook, which --no-verify can skip.
+      - run: npm run precommit
